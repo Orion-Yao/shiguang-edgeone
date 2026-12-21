@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>拾光 · 年度摄影封面生成器</title>
+<meta name="description" content="把一年的照片拼成一张封面。智能排图、主图锁定、拖动交换、方块年份与高清导出。照片在你的设备上处理。">
+<meta name="theme-color" content="#fafafa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f15431'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><g fill="currentColor"><path id="blade" d="M3 18A18 18 0 0 1 22 2l7 12H13l-4 7z"/><use href="#blade" transform="rotate(90 21 21)"/><use href="#blade" transform="rotate(180 21 21)"/><use href="#blade" transform="rotate(270 21 21)"/></g></svg>拾光</div>
+ <span class="subbrand">年度摄影封面</span>
+ <nav>
+  <button id="project" data-icon="folder">项目</button>
+  <button id="share" data-icon="share" title="分享生成器链接">分享</button>
+  <span class="divider"></span>
+  <button class="outline" id="import" data-icon="photo">导入照片</button>
+  <button class="primary" id="quickExport" data-icon="save">导出封面</button>
+ </nav>
+</header>
+<main>
+ <section class="editor">
+  <div class="bar">
+    <div class="actions">
+     <button id="undo" data-icon="undo" title="撤销 (Ctrl Z)" aria-label="撤销"></button><button id="redo" data-icon="redo" title="重做 (Ctrl Shift Z)" aria-label="重做"></button>
+     <span class="divider"></span>
+     <button id="shuffle" data-icon="shuffle">换个排法</button>
+     <button id="smart" data-icon="stars">智能排图</button>
+    </div>
+    <div class="actions"><span id="sizeText"></span><button id="expand" data-icon="expand" aria-label="放大预览" title="放大预览"></button></div>
+  </div>
+  <div class="desk" id="desk">
+   <div id="frame">
+    <canvas id="preview" width="1600" height="900" tabindex="0" aria-label="照片拼贴。用方向键选择，回车标记起点，再次回车交换位置。"></canvas>
+    <canvas id="selection" aria-hidden="true"></canvas>
+   </div>
+  </div>
+  <div class="under">
+    <div class="mode">
+     <button id="swap" data-icon="swap" aria-pressed="true">交换</button>
+     <button id="pan" data-icon="crop" aria-pressed="false">构图</button>
+    </div>
+    <span id="tip">拖动照片交换位置</span>
+    <div class="pinTools">
+     <button id="hero" data-icon="star">设为主图</button>
+     <button id="pin" data-icon="unlock" aria-pressed="false">锁定此格</button>
+    </div>
+  </div>
+  <section class="library">
+   <div class="heading"><h2>照片库</h2><span id="photoCount"></span><span id="demoBadge">AI 示例</span>
+    <div class="right"><span id="usage"></span><button id="clearPhotos">清空</button>
+    <button class="small" id="prev" data-icon="prev" aria-label="向前浏览"></button><button class="small" id="next" data-icon="next" aria-label="向后浏览"></button></div>
+   </div>
+   <div class="rail"><button id="add" data-icon="add" aria-label="添加照片">添加</button><div id="photoGrid"></div></div>
+  </section>
+ </section>
+ <aside>
+  <div id="tabs" class="tabs">
+   <button data-tab="templates" data-icon="layout" aria-pressed="true">版式</button>
+   <button data-tab="letters" data-icon="type" aria-pressed="false">年份</button>
+   <button data-tab="edit" data-icon="sliders" aria-pressed="false">调整</button>
+  </div>
+  <div id="panels">
+   <section id="templates">
+    <div class="heading"><h2>画布比例</h2><span id="ratioText"></span></div>
+    <div class="ratios" id="ratios"></div>
+    <div class="heading"><h2>排版模板</h2><span id="templateInfo">9 款</span></div>
+    <div id="cards"></div>
+    <div class="heading"><h2>照片密度</h2></div>
+    <div id="density" class="segment"><button data-density="auto">自适应</button><button data-density="airy">疏朗</button><button data-density="balanced">适中</button><button data-density="dense">丰富</button></div>
+    <label class="range">照片间距<input type="range" id="gap" min="0" max="24"><output></output></label>
+   </section>
+   <section id="letters" hidden>
+    <div class="heading"><h2>方块年份</h2><label class="check"><input type="checkbox" id="showYear">显示</label></div>
+    <input aria-label="年份" type="text" maxlength="4" inputmode="numeric" id="year">
+    <div class="heading"><h2>渐变配色</h2></div>
+    <div id="palettes"></div>
+    <div class="colors"><label><input type="color" id="colorTop">上方</label><button id="invert" data-icon="swap" aria-label="反转渐变"></button><label><input type="color" id="colorBottom">下方</label></div>
+    <div class="heading"><h2>字形与位置</h2></div>
+    <label class="range">年份大小<input type="range" id="yearScale" min="55" max="110"><output></output></label>
+    <label class="range">笔画粗细<input type="range" id="stroke" min="14" max="38"><output></output></label>
+    <label class="range">垂直位置<input type="range" id="yearY" min="10" max="90"><output></output></label>
+    <div class="heading"><h2>摄影署名</h2><span>选填</span></div>
+    <input id="author" type="text" aria-label="摄影署名" maxlength="40" placeholder="你的名字或工作室">
+   </section>
+   <section id="edit" hidden>
+    <div class="heading"><h2>照片构图</h2><span id="cropIndex"></span></div>
+    <div id="cropPreview"><img alt="当前照片" id="cropImg"><span id="cropName"></span></div>
+    <p id="cropHelp">选中预览中的照片并拖动，或用滑块调整构图。</p>
+    <div class="row"><button class="outline" id="lock2" data-icon="unlock">锁定此格</button><button class="outline" id="star2" data-icon="star">设为主图</button></div>
+    <label class="range">缩放<input type="range" id="cropZoom" min="100" max="300"><output></output></label>
+    <label class="range">水平位置<input type="range" id="cropX" min="0" max="100"><output></output></label>
+    <label class="range">垂直位置<input type="range" id="cropY" min="0" max="100"><output></output></label>
+    <div class="row"><button class="outline" id="replace" data-icon="photo">替换照片</button><button id="resetCrop">重置构图</button></div>
+    <div class="heading"><h2>整体效果</h2></div>
+    <label class="range">照片压暗<input type="range" id="dim" min="0" max="65"><output></output></label>
+    <button id="unlockAll" data-icon="unlock">解除全部锁定</button>
+   </section>
+  </div>
+  <footer><span data-icon="shield"></span> 照片仅在你的设备上处理</footer>
+ </aside>
+</main>
+<input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple hidden>
+<input type="file" id="projectInput" accept=".json,application/json" hidden>
+<input type="file" id="single" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" hidden>
+<dialog id="projectDialog"><div class="heading"><h2>项目</h2><button class="close" data-icon="close" aria-label="关闭"></button></div>
+ <button class="choice" id="saveProject" data-icon="save">保存项目文件</button>
+ <button class="choice" id="loadProject" data-icon="folder">打开已有项目</button>
+ <button class="choice" id="restore" data-icon="layout">使用示例重新开始</button>
+ <p>项目文件包含照片副本和编辑设置。关闭页面前请保存，下次可以在任意设备上打开。</p>
+</dialog>
+<dialog id="exportDialog"><div class="heading"><h2>导出封面</h2><button class="close" data-icon="close" aria-label="关闭"></button></div>
+ <div class="mini"><canvas id="sample"></canvas></div>
+ <label class="field">导出尺寸<select id="resolution"></select></label>
+ <label class="field">图片格式<select id="format"><option value="image/jpeg">JPG · 高质量</option><option value="image/png">PNG · 无损</option></select></label>
+ <button class="primary full" id="exportCover" data-icon="save">保存封面</button>
+ <button class="full" id="exportYear">仅导出透明年份 PNG</button>
+ <p id="exportHint"></p>
+</dialog>
+<dialog id="result"><div class="heading"><h2>保存图片</h2><button class="close" data-icon="close" aria-label="关闭"></button></div><img id="resultImage" alt="导出图片"><p>长按图片保存，或点击下方按钮下载。</p><a id="resultLink" class="primary full">下载图片</a></dialog>
+<dialog id="shareDialog"><div class="heading"><h2>分享拾光</h2><button class="close" data-icon="close" aria-label="关闭"></button></div><p>朋友可以打开链接制作自己的封面。链接不包含你的照片和编辑记录。</p><input id="url" readonly aria-label="分享链接"><button class="primary full" id="copy">复制链接</button></dialog>
+<dialog id="zoomDialog"><button class="close" data-icon="close" aria-label="关闭预览"></button><img id="big" alt="封面全屏预览"></dialog>
+<div id="dragGhost" hidden></div><div id="toast" role="status"></div>
+<div id="overlay" hidden>松开以导入照片</div><div id="loadingIndicator">正在准备画布…</div>
+<script src="layout.js"></script><script src="engine.js"></script><script src="legacy.js"></script><script src="app.js"></script>
+</body></html>
