@@ -418,10 +418,14 @@ $('share').onclick=()=>{
  // Share only the deployed path. Never copy access tokens, fragments or local state.
  const path=location.pathname.replace(/\/index\.html$/i,'/');
  $('url').value=location.origin+path;
- $('copy').textContent='复制链接';
- $('shareDialog').querySelector('p').textContent=location.search
-   ? '分享链接已移除地址参数。受限预览链接须通过托管平台获取，普通地址可能需要访问权限。'
-   : '朋友可以打开链接制作自己的封面。链接不包含你的照片和编辑记录。';
+ // EdgeOne removes the preview parameters after validating the browser.
+ const gated=location.hostname.endsWith('.edgeone.run');
+ $('copy').textContent=gated?'复制站点地址':'复制链接';
+ $('shareDialog').querySelector('p').textContent=gated
+   ? '下方地址不含预览凭证，新设备无法直接打开。请分享腾讯云「项目概览 → 预览」生成的完整链接，有效期为 3 小时。链接不包含照片。'
+   : location.search
+     ? '分享链接已移除地址参数。受限预览链接须通过托管平台获取，普通地址可能需要访问权限。'
+     : '朋友可以打开链接制作自己的封面。链接不包含你的照片和编辑记录。';
  $('shareDialog').showModal();$('url').select();
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('shareDialog').close();toast('已复制生成器链接')}catch{$('url').select();$('copy').textContent='请手动复制上方链接'}};
